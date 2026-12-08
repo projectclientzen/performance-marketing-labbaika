@@ -20,7 +20,7 @@ select set_config('request.jwt.claim.sub',adv_id::text,true) from t033;
 do $$ declare n int; begin
   if (select count(*) from app_users) <> 5 then raise exception 'advertiser must read all 5 brand users, got %', (select count(*) from app_users); end if;
   if exists(select 1 from app_users where brand_id=(select other_brand from t033)) then raise exception 'advertiser sees other brand'; end if;
-  begin insert into app_users(id,brand_id,full_name,role) select gen_random_uuid(),brand,'Evil','owner' from t033; raise exception 'advertiser insert allowed';
+  begin insert into app_users(id,brand_id,full_name,role) select spare,brand,'Evil','owner' from t033; raise exception 'advertiser insert allowed';
   exception when insufficient_privilege then null; when others then if sqlstate <> '42501' then raise; end if; end;
   update app_users set role='owner' where id=(select adv_id from t033);
   get diagnostics n = row_count; if n <> 0 then raise exception 'advertiser self-promote allowed'; end if;
@@ -34,7 +34,7 @@ end $$;
 select set_config('request.jwt.claim.sub',hrd_id::text,true) from t033;
 do $$ declare n int; begin
   if (select count(*) from app_users) <> 5 then raise exception 'hrd must read all 5 brand users'; end if;
-  begin insert into app_users(id,brand_id,full_name,role) select gen_random_uuid(),brand,'Evil','owner' from t033; raise exception 'hrd insert allowed';
+  begin insert into app_users(id,brand_id,full_name,role) select spare,brand,'Evil','owner' from t033; raise exception 'hrd insert allowed';
   exception when insufficient_privilege then null; end;
   update app_users set role='owner' where id=(select hrd_id from t033);
   get diagnostics n = row_count; if n <> 0 then raise exception 'hrd self-promote allowed'; end if;
