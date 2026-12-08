@@ -27,7 +27,8 @@ export async function GET() {
     .order("closing_date", { ascending: false });
 
   if (error) {
-    return NextResponse.json(fail("INTERNAL_ERROR", error.message), {
+    console.error("[api/closings/unlinked] GET", error);
+    return NextResponse.json(fail("INTERNAL_ERROR"), {
       status: httpStatus("INTERNAL_ERROR"),
     });
   }
