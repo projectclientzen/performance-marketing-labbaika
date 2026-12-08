@@ -3,7 +3,7 @@ import { SUPABASE_URL } from "@/lib/supabase/config";
 import { z } from "zod";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getAuthedAppUser } from "@/lib/auth/session";
-import { hasOwnerAccess } from "@/lib/auth/roles";
+import { hasOwnerAccess, isOwner } from "@/lib/auth/roles";
 import { ok, fail, httpStatus } from "@/lib/api/envelope";
 import { normalizePhoneID } from "@/lib/utils/phone";
 
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
   if (!user) {
     return NextResponse.json(fail("UNAUTHORIZED"), { status: httpStatus("UNAUTHORIZED") });
   }
-  if (!appUser || !hasOwnerAccess(appUser.role)) {
+  if (!appUser || !isOwner(appUser.role)) {
     return NextResponse.json(fail("FORBIDDEN"), { status: httpStatus("FORBIDDEN") });
   }
 
@@ -202,7 +202,7 @@ export async function PATCH(request: Request) {
   if (!user) {
     return NextResponse.json(fail("UNAUTHORIZED"), { status: httpStatus("UNAUTHORIZED") });
   }
-  if (!appUser || !hasOwnerAccess(appUser.role)) {
+  if (!appUser || !isOwner(appUser.role)) {
     return NextResponse.json(fail("FORBIDDEN"), { status: httpStatus("FORBIDDEN") });
   }
 
@@ -213,6 +213,15 @@ export async function PATCH(request: Request) {
     return NextResponse.json(fail("VALIDATION_ERROR", "id dan field yang diubah wajib diisi"), {
       status: httpStatus("VALIDATION_ERROR"),
     });
+  }
+
+  // Cegah owner mengunci dirinya sendiri: role dan status akun sendiri tidak
+  // bisa diubah lewat sini (sama seperti larangan hapus akun sendiri).
+  if (targetId === appUser.id && (parsed.data.role !== undefined || parsed.data.is_active !== undefined)) {
+    return NextResponse.json(
+      fail("VALIDATION_ERROR", "Tidak bisa mengubah role atau status akun sendiri"),
+      { status: httpStatus("VALIDATION_ERROR") },
+    );
   }
 
   const { data, error } = await supabase
@@ -237,8 +246,8 @@ export async function PATCH(request: Request) {
 }
 
 /**
- * Hapus user permanen. Hanya owner/advertiser (halaman ini owner-only, dan
- * guard di sini adalah batas keamanan sebenarnya, bukan sekadar UI).
+ * Hapus user permanen. Hanya owner (guard di sini dan policy app_users
+ * migrasi 033 adalah batas keamanan sebenarnya, bukan sekadar UI).
  *
  * Penghapusan sengaja "keras tapi aman": app_users direferensikan banyak
  * tabel (lead_reports.cs_id, closings.cs_id, audit_logs.user_id, dst) dengan
@@ -252,7 +261,7 @@ export async function DELETE(request: Request) {
   if (!user) {
     return NextResponse.json(fail("UNAUTHORIZED"), { status: httpStatus("UNAUTHORIZED") });
   }
-  if (!appUser || !hasOwnerAccess(appUser.role)) {
+  if (!appUser || !isOwner(appUser.role)) {
     return NextResponse.json(fail("FORBIDDEN"), { status: httpStatus("FORBIDDEN") });
   }
 

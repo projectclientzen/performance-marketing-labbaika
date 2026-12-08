@@ -35,3 +35,16 @@ const HR_LEVEL: readonly string[] = ['owner', 'hrd'];
 export function hasHrdAccess(role: string | null | undefined): boolean {
   return role != null && HR_LEVEL.includes(role);
 }
+
+/**
+ * True hanya untuk owner. Dipakai untuk menulis manajemen user (buat, ubah
+ * role/status, hapus, reset password): advertiser dan hrd boleh MELIHAT daftar
+ * user tapi tidak mengubahnya — kalau tidak, mereka bisa mengangkat diri jadi
+ * owner atau mengambil alih akun owner lewat tautan reset.
+ *
+ * Padanan di database: policy app_users (migrasi 033) memakai
+ * current_app_role() = 'owner'.
+ */
+export function isOwner(role: string | null | undefined): boolean {
+  return role === 'owner';
+}

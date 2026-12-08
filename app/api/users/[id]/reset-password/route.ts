@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getAuthedAppUser } from "@/lib/auth/session";
-import { hasOwnerAccess } from "@/lib/auth/roles";
+import { isOwner } from "@/lib/auth/roles";
 import { ok, fail, httpStatus } from "@/lib/api/envelope";
 
 // Same inline-only service-role pattern as app/api/users/route.ts — one
@@ -24,6 +24,9 @@ function createAdminClient() {
  * email is sent by Supabase; the link is returned once, in this response,
  * for the owner to relay however they already relay invites (WhatsApp).
  *
+ * Hanya owner: tautan ini bisa dipakai masuk sebagai target (termasuk owner
+ * lain), jadi advertiser/hrd tidak boleh menerbitkannya.
+ *
  * The target user's own row is only read via the caller's RLS-scoped
  * client (confirms they're in this owner's brand before anything touches
  * auth) -- the admin client is reached for exactly once, to resolve the
@@ -36,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user) {
     return NextResponse.json(fail("UNAUTHORIZED"), { status: httpStatus("UNAUTHORIZED") });
   }
-  if (!appUser || !hasOwnerAccess(appUser.role)) {
+  if (!appUser || !isOwner(appUser.role)) {
     return NextResponse.json(fail("FORBIDDEN"), { status: httpStatus("FORBIDDEN") });
   }
 

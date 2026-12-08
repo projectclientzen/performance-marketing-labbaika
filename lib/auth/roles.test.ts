@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { hasOwnerAccess } from './roles';
+import { hasOwnerAccess, isOwner } from './roles';
+
+describe('isOwner', () => {
+  it('hanya owner', () => {
+    expect(isOwner('owner')).toBe(true);
+    expect(isOwner('advertiser')).toBe(false);
+    expect(isOwner('hrd')).toBe(false);
+    expect(isOwner('cs')).toBe(false);
+  });
+
+  it('nilai kosong atau tak dikenal ditolak', () => {
+    expect(isOwner(undefined)).toBe(false);
+    expect(isOwner(null)).toBe(false);
+    expect(isOwner('')).toBe(false);
+    expect(isOwner('Owner')).toBe(false);
+  });
+});
 
 describe('hasOwnerAccess', () => {
   it('owner dan advertiser punya akses setara', () => {

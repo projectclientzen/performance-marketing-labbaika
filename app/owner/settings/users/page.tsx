@@ -1,6 +1,6 @@
 "use client";
 
-import type { AppRole } from "@/lib/auth/roles";
+import { isOwner, type AppRole } from "@/lib/auth/roles";
 
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
@@ -19,6 +19,11 @@ const emptyForm = { full_name: "", whatsapp: "", email: "", role: "cs" as AppRol
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
+  // Hanya owner yang boleh menulis (API + RLS menolak yang lain); advertiser
+  // dan hrd melihat daftar saja. Selama /api/me belum kembali dianggap tidak
+  // boleh, supaya tombol tidak sempat muncul.
+  const [me, setMe] = useState<{ id: string; role: string } | null>(null);
+  const canWrite = isOwner(me?.role);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -35,6 +40,9 @@ export default function UserManagementPage() {
     apiFetch<UserRow[]>("/api/users").then(setUsers).catch((e) => setError(e instanceof Error ? e.message : "Gagal memuat"));
   }
   useEffect(load, []);
+  useEffect(() => {
+    apiFetch<{ id: string; role: string }>("/api/me").then(setMe).catch(() => setMe(null));
+  }, []);
 
   async function addUser() {
     setCreating(true);
@@ -133,6 +141,7 @@ export default function UserManagementPage() {
         <select
           value={u.role}
           onChange={(e) => changeRole(u, e.target.value as AppRole)}
+          disabled={!canWrite || u.id === me?.id}
           className="h-9 rounded-lg border border-line px-2 text-sm"
         >
           <option value="cs">CS</option>
@@ -158,7 +167,7 @@ export default function UserManagementPage() {
       key: "kelola",
       header: "",
       accessor: () => null,
-      render: (u) => (
+      render: (u) => !canWrite ? null : (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -171,14 +180,15 @@ export default function UserManagementPage() {
           <button
             type="button"
             onClick={() => toggleActive(u)}
-            className="h-9 rounded-lg border border-line px-3 text-sm font-medium"
+            disabled={u.id === me?.id}
+            className="h-9 rounded-lg border border-line px-3 text-sm font-medium disabled:opacity-50"
           >
             {u.is_active ? "Nonaktifkan" : "Aktifkan"}
           </button>
           <button
             type="button"
             onClick={() => deleteUser(u)}
-            disabled={deletingId === u.id}
+            disabled={deletingId === u.id || u.id === me?.id}
             className={`h-9 rounded-lg px-3 text-sm font-medium disabled:opacity-50 ${
               confirmDeleteId === u.id
                 ? "bg-danger text-white"
@@ -204,13 +214,15 @@ export default function UserManagementPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-xl font-bold text-ink-900">Manajemen user</h1>
-        <button
-          type="button"
-          onClick={() => setShowForm((s) => !s)}
-          className="h-10 rounded-lg bg-brass px-4 text-sm font-semibold text-on-brass"
-        >
-          + Tambah user
-        </button>
+        {canWrite && (
+          <button
+            type="button"
+            onClick={() => setShowForm((s) => !s)}
+            className="h-10 rounded-lg bg-brass px-4 text-sm font-semibold text-on-brass"
+          >
+            + Tambah user
+          </button>
+        )}
       </div>
       {error && <Banner variant="danger">{error}</Banner>}
 
@@ -237,7 +249,7 @@ export default function UserManagementPage() {
 
       {notice && <Banner variant="ok">{notice}</Banner>}
 
-      {showForm && (
+      {canWrite && showForm && (
         <div className="space-y-2 rounded-[10px] border border-dashed border-line p-3">
           <input
             placeholder="Nama"
