@@ -25,8 +25,18 @@ describe("getAuthedAppUser", () => {
     getClaims.mockResolvedValue({ data: { claims: { sub: "u1", email: "o@x.id" } }, error: null });
     single.mockResolvedValue({ data: { id: "u1", role: "owner" } });
     const r = await getAuthedAppUser();
-    expect(r.user).toEqual({ id: "u1", email: "o@x.id" });
+    expect(r.user).toEqual({ id: "u1", email: "o@x.id", profile: null });
     expect(r.appUser).toEqual({ id: "u1", role: "owner" });
     expect(from).toHaveBeenCalledWith("app_users");
+  });
+
+  it("token membawa profil (hook 034): tidak query app_users", async () => {
+    getClaims.mockResolvedValue({
+      data: { claims: { sub: "u1", app_role: "cs", app_brand_id: "b1", app_active: true, app_full_name: "CS" } },
+      error: null,
+    });
+    const r = await getAuthedAppUser();
+    expect(r.appUser).toEqual({ id: "u1", brand_id: "b1", full_name: "CS", role: "cs", is_active: true });
+    expect(from).not.toHaveBeenCalled();
   });
 });
