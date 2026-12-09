@@ -56,7 +56,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         status: httpStatus("STAGE_UNDERFLOW"),
       });
     }
-    return NextResponse.json(fail("INTERNAL_ERROR", error.message), {
+    console.error("[api/closings/[id]/link]", error);
+    return NextResponse.json(fail("INTERNAL_ERROR"), {
       status: httpStatus("INTERNAL_ERROR"),
     });
   }

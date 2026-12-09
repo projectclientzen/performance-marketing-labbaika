@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { AppRole } from "@/lib/auth/roles";
+import { getClaimsUser } from "@/lib/auth/claims";
 
 export interface AppUser {
   id: string;
@@ -17,9 +18,9 @@ export interface AppUser {
  */
 export async function getAuthedAppUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims (verifikasi JWT lokal bila memungkinkan) menggantikan getUser —
+  // satu round trip Paris-Seoul lebih sedikit per request. user cukup {id, email}.
+  const user = await getClaimsUser(supabase);
 
   if (!user) {
     return { supabase, user: null, appUser: null as AppUser | null };

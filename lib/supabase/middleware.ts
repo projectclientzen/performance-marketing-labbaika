@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getClaimsUser } from "@/lib/auth/claims";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config";
 
 /**
@@ -29,11 +30,11 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // getUser() (not getSession()) validates the token against Supabase Auth
-  // rather than trusting the cookie's decoded claims.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() (not getSession()) verifies the JWT signature — locally with
+  // asymmetric signing keys, otherwise via a getUser() call inside the library —
+  // and refreshes an expired token through setAll above. Do not run code
+  // between createServerClient and this call.
+  const user = await getClaimsUser(supabase);
 
   return { supabaseResponse, user, supabase };
 }
