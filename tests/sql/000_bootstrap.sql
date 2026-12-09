@@ -51,3 +51,10 @@ do $$ begin
   end if;
 end $$;
 grant usage on schema public to service_role;
+
+-- Role yang dipakai Supabase Auth untuk memanggil custom access token hook (034).
+do $$ begin
+  if not exists(select 1 from pg_roles where rolname = 'supabase_auth_admin') then
+    create role supabase_auth_admin nologin;
+  end if;
+end $$;

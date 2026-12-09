@@ -26,6 +26,13 @@ export async function getAuthedAppUser() {
     return { supabase, user: null, appUser: null as AppUser | null };
   }
 
+  // Profil dari token (migrasi 034) menghemat satu query lagi. Role/status yang
+  // baru diubah owner baru terbawa saat token di-refresh (≤ 1 jam); data tetap
+  // dijaga RLS, yang membaca app_users langsung.
+  if (user.profile) {
+    return { supabase, user, appUser: user.profile as AppUser | null };
+  }
+
   const { data: appUser } = await supabase
     .from("app_users")
     .select("id, brand_id, full_name, role, is_active")

@@ -40,13 +40,12 @@ export async function middleware(request: NextRequest) {
   const isHrOnly = HR_ONLY_PREFIXES.some((p) => path.startsWith(p));
 
   if (isOwnerOnly || isHrOnly) {
-    const { data: appUser } = await supabase
-      .from("app_users")
-      .select("role")
-      .eq("id", user.id)
-      .single();
+    // Role dari token (migrasi 034) bila ada; kalau tidak, baca app_users.
+    const role =
+      user.profile?.role ??
+      (await supabase.from("app_users").select("role").eq("id", user.id).single()).data?.role;
 
-    const allowed = isHrOnly ? hasHrdAccess(appUser?.role) : hasOwnerAccess(appUser?.role);
+    const allowed = isHrOnly ? hasHrdAccess(role) : hasOwnerAccess(role);
     if (!allowed) {
       const url = request.nextUrl.clone();
       url.pathname = "/no-access";
